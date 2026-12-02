@@ -1,0 +1,119 @@
+package com.example.debtmanager
+
+import android.os.Bundle
+import androidx.activity.compose.setContent
+import androidx.biometric.BiometricManager
+import androidx.biometric.BiometricPrompt
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import androidx.fragment.app.FragmentActivity
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import com.example.debtmanager.data.repository.FirebaseDebtRepositoryImpl
+import com.example.debtmanager.presentation.screens.ClientDetailsScreen
+import com.example.debtmanager.presentation.screens.HomeScreen
+import com.example.debtmanager.presentation.screens.LoginScreen
+import com.example.debtmanager.presentation.viewmodel.MainViewModel
+class MainActivity : FragmentActivity() {
+
+    private lateinit var viewModel: MainViewModel
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+
+        val repository = FirebaseDebtRepositoryImpl()
+        viewModel = MainViewModel(repository)
+
+        // إيقاف البصمة مؤقتاً أثناء الاختبار على المحاكي
+        viewModel.onBiometricSuccess()
+        setContent {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                MaterialTheme {
+                    Surface(modifier = Modifier.fillMaxSize()) {
+                        val hasSavedSession by viewModel.hasSavedSession.collectAsState()
+                        val isAuthenticated by viewModel.isAuthenticated.collectAsState()
+
+                        when {
+                            !hasSavedSession -> {
+                                LoginScreen(viewModel)
+                            }
+                            !isAuthenticated -> {
+                                Box(
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                        Text("التطبيق مقفل بالبصمة")
+                                        Spacer(modifier = Modifier.height(16.dp))
+                                        Button(onClick = { authenticateWithBiometrics() }) {
+                                            Text("فتح بالبصمة")
+                                        }
+                                    }
+                                }
+                            }
+                            else -> {
+                                AppNavigation(viewModel)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private fun authenticateWithBiometrics() {
+        val executor = ContextCompat.getMainExecutor(this)
+        val biometricPrompt = BiometricPrompt(
+            this,
+            executor,
+            object : BiometricPrompt.AuthenticationCallback() {
+                override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                    super.onAuthenticationSucceeded(result)
+                    viewModel.onBiometricSuccess()
+                }
+            }
+        )
+
+        val promptInfo = BiometricPrompt.PromptInfo.Builder()
+            .setTitle("تأكيد الهوية")
+            .setSubtitle("استخدم بصمة الإصبع للدخول إلى حسابات العملاء")
+            .setAllowedAuthenticators(
+                BiometricManager.Authenticators.BIOMETRIC_STRONG or
+                        BiometricManager.Authenticators.DEVICE_CREDENTIAL
+            )
+            .build()
+
+        biometricPrompt.authenticate(promptInfo)
+    }
+}
+
+@Composable
+fun AppNavigation(viewModel: MainViewModel) {
+    val navController = rememberNavController()
+    NavHost(navController = navController, startDestination = "home") {
+        composable("home") {
+            HomeScreen(
+                viewModel = viewModel,
+                onClientClick = { clientId ->
+                    navController.navigate("details/$clientId")
+                }
+            )
+        }
+        composable("details/{clientId}") { backStackEntry ->
+            val clientId = backStackEntry.arguments?.getString("clientId") ?: return@composable
+            ClientDetailsScreen(
+                clientId = clientId,
+                viewModel = viewModel,
+                onBack = { navController.popBackStack() }
+            )
+        }
+    }
+}
