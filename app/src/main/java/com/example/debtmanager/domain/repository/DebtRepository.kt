@@ -6,10 +6,13 @@ import kotlinx.coroutines.flow.Flow
 
 interface DebtRepository {
     fun isUserLoggedIn(): Boolean
-    suspend fun login(phone: String, password: String): Result<Unit> // تم التعديل لـ String
+    suspend fun login(phone: String, password: String): Result<Unit>
     fun getClientsFlow(): Flow<List<Client>>
     fun getClientByIdFlow(clientId: String): Flow<Client?>
     fun getClientTransactionsFlow(clientId: String): Flow<List<Transaction>>
     suspend fun addClient(client: Client): Result<Unit>
+    suspend fun updateClient(client: Client): Result<Unit>
+    suspend fun deleteClient(clientId: String): Result<Unit>
     suspend fun addTransaction(transaction: Transaction): Result<Unit>
+    suspend fun deleteTransaction(clientId: String, transactionId: String): Result<Unit>
 }

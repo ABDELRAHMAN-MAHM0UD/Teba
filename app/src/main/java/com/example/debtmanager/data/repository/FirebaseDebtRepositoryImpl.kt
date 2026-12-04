@@ -23,7 +23,6 @@ class FirebaseDebtRepositoryImpl(
 
     override fun isUserLoggedIn(): Boolean = auth.currentUser != null
 
-    // تحويل رقم الهاتف لصيغة بريد إلكتروني صالحة لـ Firebase Auth
     private fun phoneToEmail(phone: String): String {
         val cleanPhone = phone.trim().replace(" ", "")
         return "$cleanPhone@debtmanager.local"
@@ -96,6 +95,40 @@ class FirebaseDebtRepositoryImpl(
         }
     }
 
+    override suspend fun updateClient(client: Client): Result<Unit> {
+        return try {
+            val clientDoc = userClientsCollection().document(client.id)
+            val updates = mapOf(
+                "name" to client.name,
+                "totalDebt" to client.totalDebt,
+                "pageNumber" to client.pageNumber,
+                "phone" to client.phone
+            )
+            clientDoc.update(updates).await()
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun deleteClient(clientId: String): Result<Unit> {
+        return try {
+            val clientDoc = userClientsCollection().document(clientId)
+            val txSnapshot = clientDoc.collection("transactions").get().await()
+
+            val batch = firestore.batch()
+            txSnapshot.documents.forEach { doc ->
+                batch.delete(doc.reference)
+            }
+            batch.delete(clientDoc)
+            batch.commit().await()
+
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
     override suspend fun addTransaction(transaction: Transaction): Result<Unit> {
         return try {
             val clientDoc = userClientsCollection().document(transaction.clientId)
@@ -105,12 +138,51 @@ class FirebaseDebtRepositoryImpl(
             firestore.runTransaction { dbTx ->
                 val snapshot = dbTx.get(clientDoc)
                 val currentDebt = snapshot.getDouble("totalDebt") ?: 0.0
+
+                if (transaction.type == TransactionType.PAYMENT && transaction.amount > currentDebt) {
+                    throw IllegalStateException("المبلغ المسدد أكبر من قيمة الدين كاملة")
+                }
+
                 val newDebt = when (transaction.type) {
                     TransactionType.ADDITION -> currentDebt + transaction.amount
-                    TransactionType.PAYMENT -> currentDebt - transaction.amount
+                    TransactionType.PAYMENT -> (currentDebt - transaction.amount).coerceAtLeast(0.0)
                 }
                 dbTx.update(clientDoc, "totalDebt", newDebt)
                 dbTx.set(txDoc, finalTx)
+            }.await()
+
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun deleteTransaction(clientId: String, transactionId: String): Result<Unit> {
+        return try {
+            val clientDoc = userClientsCollection().document(clientId)
+            val txDoc = clientDoc.collection("transactions").document(transactionId)
+
+            firestore.runTransaction { dbTx ->
+                val clientSnapshot = dbTx.get(clientDoc)
+                val txSnapshot = dbTx.get(txDoc)
+
+                val currentDebt = clientSnapshot.getDouble("totalDebt") ?: 0.0
+                val tx = txSnapshot.toObject(Transaction::class.java)
+                    ?: throw IllegalStateException("العملية غير موجودة")
+
+                val updatedDebt = when (tx.type) {
+                    TransactionType.ADDITION -> {
+                        val candidate = currentDebt - tx.amount
+                        if (candidate < 0.0) {
+                            throw IllegalStateException("لا يمكن حذف العملية لأن المديونية ستصبح بالسالب")
+                        }
+                        candidate
+                    }
+                    TransactionType.PAYMENT -> currentDebt + tx.amount
+                }
+
+                dbTx.update(clientDoc, "totalDebt", updatedDebt)
+                dbTx.delete(txDoc)
             }.await()
 
             Result.success(Unit)

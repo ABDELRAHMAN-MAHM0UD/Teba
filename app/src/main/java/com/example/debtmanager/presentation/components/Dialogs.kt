@@ -5,6 +5,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.debtmanager.domain.model.TransactionType
@@ -99,6 +100,7 @@ fun AddClientDialog(
 @Composable
 fun TransactionDialog(
     type: TransactionType,
+    errorMessage: String? = null,
     onDismiss: () -> Unit,
     onConfirm: (amount: Double, date: Long, itemName: String) -> Unit
 ) {
@@ -154,6 +156,15 @@ fun TransactionDialog(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text("التاريخ: ${dateFormatter.format(Date(selectedDateMillis))}")
+                }
+
+                errorMessage?.let { msg ->
+                    Text(
+                        text = msg,
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.Bold
+                    )
                 }
             }
         },

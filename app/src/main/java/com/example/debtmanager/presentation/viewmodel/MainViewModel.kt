@@ -25,6 +25,9 @@ class MainViewModel(
     private val _loginError = MutableStateFlow<String?>(null)
     val loginError: StateFlow<String?> = _loginError.asStateFlow()
 
+    private val _transactionError = MutableStateFlow<String?>(null)
+    val transactionError: StateFlow<String?> = _transactionError.asStateFlow()
+
     private val _isLoading = MutableStateFlow(false)
     val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
 
@@ -32,7 +35,7 @@ class MainViewModel(
         repository.getClientsFlow().catch { emit(emptyList()) },
         _searchQuery
     ) { clients, query ->
-        if (query.isBlank()) {
+        val searched = if (query.isBlank()) {
             clients
         } else {
             val cleanQuery = query.trim().lowercase()
@@ -41,6 +44,12 @@ class MainViewModel(
                         it.phone.contains(cleanQuery)
             }
         }
+
+        searched.sortedWith(
+            compareBy<Client> { it.pageNumber == null }
+                .thenBy { it.pageNumber ?: Int.MAX_VALUE }
+                .thenBy { it.name.lowercase() }
+        )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     fun onBiometricSuccess() {
@@ -82,7 +91,7 @@ class MainViewModel(
         viewModelScope.launch {
             val client = Client(
                 name = name.trim(),
-                totalDebt = initialDebt,
+                totalDebt = initialDebt.coerceAtLeast(0.0),
                 pageNumber = pageNumber,
                 phone = phone.trim(),
                 notes = notes.trim().take(120)
@@ -91,10 +100,57 @@ class MainViewModel(
         }
     }
 
+    fun updateClient(
+        currentClient: Client,
+        name: String,
+        totalDebt: Double,
+        pageNumber: Int?,
+        phone: String,
+        onSuccess: () -> Unit
+    ) {
+        viewModelScope.launch {
+            _transactionError.value = null
+            val cleanName = name.trim()
+            if (cleanName.isBlank()) {
+                _transactionError.value = "اسم العميل لا يمكن أن يكون فارغاً"
+                return@launch
+            }
+            if (totalDebt < 0.0) {
+                _transactionError.value = "الرصيد الإجمالي لا يمكن أن يكون بالسالب"
+                return@launch
+            }
+
+            val updated = currentClient.copy(
+                name = cleanName,
+                totalDebt = totalDebt,
+                pageNumber = pageNumber,
+                phone = phone.trim()
+            )
+            repository.updateClient(updated)
+                .onSuccess { onSuccess() }
+                .onFailure { err ->
+                    _transactionError.value = err.message ?: "تعذر حفظ التعديلات"
+                }
+        }
+    }
+
+    fun deleteClient(clientId: String, onSuccess: () -> Unit) {
+        viewModelScope.launch {
+            repository.deleteClient(clientId).onSuccess { onSuccess() }
+        }
+    }
+
     fun getClientDetails(clientId: String): Flow<Client?> = repository.getClientByIdFlow(clientId)
 
     fun getClientTransactions(clientId: String): Flow<List<Transaction>> =
         repository.getClientTransactionsFlow(clientId)
+            .map { list ->
+                list.sortedByDescending { it.date }
+            }
+
+    fun clearTransactionError() {
+        _transactionError.value = null
+    }
 
     fun recordTransaction(
         clientId: String,
@@ -105,6 +161,7 @@ class MainViewModel(
         onSuccess: () -> Unit
     ) {
         viewModelScope.launch {
+            _transactionError.value = null
             val tx = Transaction(
                 clientId = clientId,
                 type = type,
@@ -112,7 +169,21 @@ class MainViewModel(
                 date = date,
                 itemName = itemName.trim()
             )
-            repository.addTransaction(tx).onSuccess { onSuccess() }
+            repository.addTransaction(tx)
+                .onSuccess { onSuccess() }
+                .onFailure { err ->
+                    _transactionError.value = err.message ?: "تعذر إتمام العملية"
+                }
+        }
+    }
+
+    fun deleteTransaction(clientId: String, transactionId: String) {
+        viewModelScope.launch {
+            _transactionError.value = null
+            repository.deleteTransaction(clientId, transactionId)
+                .onFailure { err ->
+                    _transactionError.value = err.message ?: "تعذر حذف العملية"
+                }
         }
     }
 }

@@ -32,6 +32,12 @@ class MainActivity : FragmentActivity() {
         val repository = FirebaseDebtRepositoryImpl()
         viewModel = MainViewModel(repository)
 
+        // الخطوة 1: التحقق من وجود جلسة سابقة
+//        if (viewModel.hasSavedSession.value) {
+//            // الخطوة 2: طلب البصمة إذا كان المستخدم مسجلاً دخوله
+//            authenticateWithBiometrics()
+//        }
+
         // إيقاف البصمة مؤقتاً أثناء الاختبار على المحاكي
         viewModel.onBiometricSuccess()
         setContent {
