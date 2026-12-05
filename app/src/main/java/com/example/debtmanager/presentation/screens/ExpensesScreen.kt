@@ -1,5 +1,7 @@
 package com.example.debtmanager.presentation.screens
 
+import android.R
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
@@ -14,9 +16,11 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.debtmanager.domain.model.Expense
 import com.example.debtmanager.presentation.viewmodel.MainViewModel
 import java.text.SimpleDateFormat
@@ -71,7 +75,7 @@ fun ExpensesScreen(
                         showExpenseDatePicker = false
                     }
                 ) {
-                    Text("اختيار")
+                    Text("اختيار", fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
@@ -122,7 +126,7 @@ fun ExpensesScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("المصروفات") },
+                title = { Text("المصروفات", fontWeight = FontWeight.Bold) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
@@ -130,7 +134,13 @@ fun ExpensesScreen(
                             contentDescription = "رجوع"
                         )
                     }
-                }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    titleContentColor = MaterialTheme.colorScheme.onSurface,
+                    navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
+                    actionIconContentColor = MaterialTheme.colorScheme.onSurface
+                )
             )
         }
     ) { padding ->
@@ -146,12 +156,13 @@ fun ExpensesScreen(
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
-                    )
+                        containerColor = MaterialTheme.colorScheme.surface
+                    ),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
                 ) {
                     Column(
-                        modifier = Modifier.padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Text(
                             text = "إضافة مصروف جديد",
@@ -178,26 +189,34 @@ fun ExpensesScreen(
 
                         OutlinedButton(
                             onClick = { showExpenseDatePicker = true },
-                            modifier = Modifier.fillMaxWidth()
+                            shape = MaterialTheme.shapes.medium,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(52.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.DateRange,
                                 contentDescription = null,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(20.dp)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("التاريخ: ${dateFormatter.format(Date(selectedExpenseDateMillis))}")
+                            Text("التاريخ: ${dateFormatter.format(Date(selectedExpenseDateMillis))}",
+                                style = TextStyle(
+                                    fontWeight = FontWeight.W600,
+                                    fontSize = 17.sp)
+                                )
                         }
 
                         expenseError?.let { err ->
                             Text(
                                 text = err,
                                 color = MaterialTheme.colorScheme.error,
-                                style = MaterialTheme.typography.bodySmall,
+                                style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = FontWeight.Bold
                             )
                         }
 
+                        // الحفظ إجراء رئيسي عادي (مش تحذير) فبياخد لون التطبيق الأساسي
                         Button(
                             onClick = {
                                 val parsedAmount = amountText.toDoubleOrNull() ?: 0.0
@@ -211,12 +230,16 @@ fun ExpensesScreen(
                                     selectedExpenseDateMillis = System.currentTimeMillis()
                                 }
                             },
+                            shape = MaterialTheme.shapes.medium,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(48.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFC62828))
+                                .height(54.dp)
                         ) {
-                            Text("حفظ المصروف", fontWeight = FontWeight.Bold)
+                            Text(
+                                "حفظ المصروف",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold
+                            )
                         }
                     }
                 }
@@ -227,12 +250,12 @@ fun ExpensesScreen(
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant
                     )
                 ) {
                     Column(
-                        modifier = Modifier.padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -241,8 +264,9 @@ fun ExpensesScreen(
                         ) {
                             Text(
                                 text = "عرض مصاريف الشهر والسنة",
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.weight(1f)
                             )
                             TextButton(
                                 onClick = {
@@ -250,7 +274,7 @@ fun ExpensesScreen(
                                     filterMonth = currentMonth
                                 }
                             ) {
-                                Text("الشهر الحالي")
+                                Text("الشهر الحالي", fontWeight = FontWeight.Bold)
                             }
                         }
 
@@ -281,11 +305,18 @@ fun ExpensesScreen(
             }
 
             item(key = "expenses_header") {
-                Text(
-                    text = "مصاريف ${monthNameArabic(filterMonth)} $filterYear (من الأحدث للأقدم - ضغط مطول للحذف)",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = "مصاريف ${monthNameArabic(filterMonth)} $filterYear",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = "اضغط مطولاً للحذف",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
 
             if (monthlyExpenses.isEmpty()) {
@@ -298,6 +329,7 @@ fun ExpensesScreen(
                     ) {
                         Text(
                             text = "لا توجد مصروفات مسجلة في ${monthNameArabic(filterMonth)} $filterYear",
+                            style = MaterialTheme.typography.bodyLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -318,30 +350,34 @@ fun ExpensesScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(top = 6.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         colors = CardDefaults.cardColors(
-                            containerColor = Color(0xFFFFEBEE)
+                            containerColor = MaterialTheme.colorScheme.errorContainer
                         )
                     ) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(14.dp),
+                                .padding(16.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
                                 text = "إجمالي مصاريف شهر ${monthNameArabic(filterMonth)} كامل",
-                                fontWeight = FontWeight.Bold
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onErrorContainer,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .padding(end = 12.dp)
                             )
                             Text(
                                 text = "$totalMonthAmount ج.م",
-                                style = MaterialTheme.typography.titleMedium,
+                                style = MaterialTheme.typography.titleLarge,
                                 fontWeight = FontWeight.ExtraBold,
-                                color = Color(0xFFC62828)
+                                color = MaterialTheme.colorScheme.error
                             )
                         }
                     }
@@ -349,25 +385,29 @@ fun ExpensesScreen(
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         colors = CardDefaults.cardColors(
-                            containerColor = Color(0xFFFFF3E0)
+                            containerColor = MaterialTheme.colorScheme.secondaryContainer
                         )
                     ) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(14.dp),
+                                .padding(16.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
                                 text = "إجمالي مصاريف سنة $filterYear كاملة",
-                                fontWeight = FontWeight.Bold
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .padding(end = 12.dp)
                             )
                             Text(
                                 text = "$totalYearAmount ج.م",
-                                style = MaterialTheme.typography.titleMedium,
+                                style = MaterialTheme.typography.titleLarge,
                                 fontWeight = FontWeight.ExtraBold,
-                                color = Color(0xFFE65100)
+                                color = MaterialTheme.colorScheme.secondary
                             )
                         }
                     }
@@ -378,7 +418,7 @@ fun ExpensesScreen(
         expenseToDelete?.let { target ->
             AlertDialog(
                 onDismissRequest = { expenseToDelete = null },
-                title = { Text("حذف المصروف") },
+                title = { Text("حذف المصروف", fontWeight = FontWeight.Bold) },
                 text = {
                     Text("هل تريد حذف مصروف (${target.type}) بقيمة ${target.amount} ج.م؟")
                 },
@@ -389,11 +429,13 @@ fun ExpensesScreen(
                             expenseToDelete = null
                             viewModel.deleteExpense(id)
                         },
+                        shape = MaterialTheme.shapes.medium,
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.error
+                            containerColor = MaterialTheme.colorScheme.error,
+                            contentColor = MaterialTheme.colorScheme.onError
                         )
                     ) {
-                        Text("حذف")
+                        Text("حذف", fontWeight = FontWeight.Bold)
                     }
                 },
                 dismissButton = {
@@ -430,6 +472,10 @@ private fun ExpenseDropdownSelector(
             label = { Text(label, maxLines = 1) },
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
             singleLine = true,
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedContainerColor = MaterialTheme.colorScheme.surface,
+                unfocusedContainerColor = MaterialTheme.colorScheme.surface
+            ),
             modifier = Modifier
                 .menuAnchor()
                 .fillMaxWidth()
@@ -465,12 +511,15 @@ private fun ExpenseRow(
             .combinedClickable(
                 onClick = {},
                 onLongClick = onLongClick
-            )
+            ),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(14.dp),
+                .padding(16.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -482,7 +531,9 @@ private fun ExpenseRow(
                 )
                 Text(
                     text = dateFormatter.format(Date(expense.date)),
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.W600,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
@@ -490,7 +541,7 @@ private fun ExpenseRow(
                 text = "- ${expense.amount} ج.م",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.ExtraBold,
-                color = Color(0xFFC62828)
+                color = MaterialTheme.colorScheme.error
             )
         }
     }

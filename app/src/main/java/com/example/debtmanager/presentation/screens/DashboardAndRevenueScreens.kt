@@ -1,10 +1,12 @@
 package com.example.debtmanager.presentation.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.ReceiptLong
@@ -13,6 +15,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.debtmanager.domain.model.Transaction
@@ -37,7 +40,7 @@ fun DashboardScreen(
             text = "طيبة",
             style = MaterialTheme.typography.displaySmall,
             fontWeight = FontWeight.ExtraBold,
-            color = Color(0xFFC62828)
+            color = MaterialTheme.colorScheme.primary
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
@@ -48,94 +51,78 @@ fun DashboardScreen(
 
         Spacer(modifier = Modifier.height(36.dp))
 
-        Button(
-            onClick = onOpenClients,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(60.dp),
-            shape = MaterialTheme.shapes.large
-        ) {
-            Icon(
-                imageVector = Icons.Default.People,
-                contentDescription = null,
-                modifier = Modifier.size(24.dp)
-            )
-            Spacer(modifier = Modifier.width(12.dp))
-            Text(
-                text = "العملاء",
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold
-            )
-        }
+        // أخضر = إيراد، أحمر = مصروف، تيل = هوية التطبيق، رمادي = أرباح/محايد
+        DashboardButton(
+            text = "العملاء",
+            icon = Icons.Default.People,
+            containerColor = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            onClick = onOpenClients
+        )
 
         Spacer(modifier = Modifier.height(14.dp))
 
-        Button(
-            onClick = onOpenRevenue,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(60.dp),
-            shape = MaterialTheme.shapes.large,
-            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2E7D32))
-        ) {
-            Icon(
-                imageVector = Icons.Default.AccountBalanceWallet,
-                contentDescription = null,
-                modifier = Modifier.size(24.dp)
-            )
-            Spacer(modifier = Modifier.width(12.dp))
-            Text(
-                text = "الإيراد",
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold
-            )
-        }
+        DashboardButton(
+            text = "الإيراد",
+            icon = Icons.Default.AccountBalanceWallet,
+            containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+            contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+            onClick = onOpenRevenue
+        )
 
         Spacer(modifier = Modifier.height(14.dp))
 
-        Button(
-            onClick = onOpenExpenses,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(60.dp),
-            shape = MaterialTheme.shapes.large,
-            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFC62828))
-        ) {
-            Icon(
-                imageVector = Icons.Default.ReceiptLong,
-                contentDescription = null,
-                modifier = Modifier.size(24.dp)
-            )
-            Spacer(modifier = Modifier.width(12.dp))
-            Text(
-                text = "المصروفات",
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold
-            )
-        }
+        DashboardButton(
+            text = "المصروفات",
+            icon = Icons.Default.ReceiptLong,
+            containerColor = MaterialTheme.colorScheme.errorContainer,
+            contentColor = MaterialTheme.colorScheme.onErrorContainer,
+            onClick = onOpenExpenses
+        )
 
         Spacer(modifier = Modifier.height(14.dp))
 
-        Button(
-            onClick = onOpenProfits,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(60.dp),
-            shape = MaterialTheme.shapes.large,
-            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1565C0))
-        ) {
-            Icon(
-                imageVector = Icons.Default.AccountBalanceWallet,
-                contentDescription = null,
-                modifier = Modifier.size(24.dp)
-            )
-            Spacer(modifier = Modifier.width(12.dp))
-            Text(
-                text = "الأرباح",
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold
-            )
-        }
+        DashboardButton(
+            text = "الأرباح",
+            icon = Icons.AutoMirrored.Filled.TrendingUp,
+            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            onClick = onOpenProfits
+        )
+    }
+}
+
+@Composable
+private fun DashboardButton(
+    text: String,
+    icon: ImageVector,
+    containerColor: Color,
+    contentColor: Color,
+    onClick: () -> Unit
+) {
+    Button(
+        onClick = onClick,
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(64.dp),
+        shape = MaterialTheme.shapes.medium,
+        colors = ButtonDefaults.buttonColors(
+            containerColor = containerColor,
+            contentColor = contentColor
+        ),
+        border = BorderStroke(1.dp, contentColor.copy(alpha = 0.25f))
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            modifier = Modifier.size(26.dp)
+        )
+        Spacer(modifier = Modifier.width(12.dp))
+        Text(
+            text = text,
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold
+        )
     }
 }
 
@@ -191,12 +178,18 @@ fun RevenueScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("الإيرادات") },
+                title = { Text("الإيرادات", fontWeight = FontWeight.Bold) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "رجوع")
                     }
-                }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    titleContentColor = MaterialTheme.colorScheme.onSurface,
+                    navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
+                    actionIconContentColor = MaterialTheme.colorScheme.onSurface
+                )
             )
         }
     ) { padding ->
@@ -211,11 +204,11 @@ fun RevenueScreen(
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant
                 )
             ) {
                 Column(
-                    modifier = Modifier.padding(14.dp),
+                    modifier = Modifier.padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Row(
@@ -226,7 +219,8 @@ fun RevenueScreen(
                         Text(
                             text = "اختيار التاريخ",
                             style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.weight(1f)
                         )
                         TextButton(
                             onClick = {
@@ -235,14 +229,24 @@ fun RevenueScreen(
                                 selectedDay = currentDay
                             }
                         ) {
-                            Text("اليوم الحالي")
+                            Text("اليوم الحالي", fontWeight = FontWeight.Bold)
                         }
                     }
 
+                    // الشهر واليوم في صف، والسنة في صف مستقل عشان كل قيمة تظهر كاملة بدون اقتطاع
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
+                        DateDropdownSelector(
+                            label = "الشهر",
+                            selectedValue = selectedMonth,
+                            options = monthOptions,
+                            formatOption = { monthNameArabic(it) },
+                            onSelect = { selectedMonth = it },
+                            modifier = Modifier.weight(1.5f)
+                        )
+
                         DateDropdownSelector(
                             label = "اليوم",
                             selectedValue = selectedDay,
@@ -251,47 +255,38 @@ fun RevenueScreen(
                             onSelect = { selectedDay = it },
                             modifier = Modifier.weight(1f)
                         )
-
-                        DateDropdownSelector(
-                            label = "الشهر",
-                            selectedValue = selectedMonth,
-                            options = monthOptions,
-                            formatOption = { monthNameArabic(it) },
-                            onSelect = { selectedMonth = it },
-                            modifier = Modifier.weight(1.3f)
-                        )
-
-                        DateDropdownSelector(
-                            label = "السنة",
-                            selectedValue = selectedYear,
-                            options = yearOptions,
-                            formatOption = { it.toString() },
-                            onSelect = { selectedYear = it },
-                            modifier = Modifier.weight(1f)
-                        )
                     }
+
+                    DateDropdownSelector(
+                        label = "السنة",
+                        selectedValue = selectedYear,
+                        options = yearOptions,
+                        formatOption = { it.toString() },
+                        onSelect = { selectedYear = it },
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
             }
 
             RevenueSummaryCard(
                 title = "الإيراد اليومي ($selectedDay ${monthNameArabic(selectedMonth)} $selectedYear)",
                 amount = dailyRevenue,
-                containerColor = Color(0xFFE8F5E9),
-                amountColor = Color(0xFF1B5E20)
+                containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                amountColor = MaterialTheme.colorScheme.tertiary
             )
 
             RevenueSummaryCard(
                 title = "الإيراد الشهري (${monthNameArabic(selectedMonth)} $selectedYear)",
                 amount = monthlyRevenue,
-                containerColor = Color(0xFFE3F2FD),
-                amountColor = Color(0xFF0D47A1)
+                containerColor = MaterialTheme.colorScheme.surface,
+                amountColor = MaterialTheme.colorScheme.tertiary
             )
 
             RevenueSummaryCard(
                 title = "الإيراد السنوي ($selectedYear)",
                 amount = yearlyRevenue,
-                containerColor = Color(0xFFFFF3E0),
-                amountColor = Color(0xFFE65100)
+                containerColor = MaterialTheme.colorScheme.surface,
+                amountColor = MaterialTheme.colorScheme.tertiary
             )
         }
     }
@@ -321,6 +316,10 @@ private fun DateDropdownSelector(
             label = { Text(label, maxLines = 1) },
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
             singleLine = true,
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedContainerColor = MaterialTheme.colorScheme.surface,
+                unfocusedContainerColor = MaterialTheme.colorScheme.surface
+            ),
             modifier = Modifier
                 .menuAnchor()
                 .fillMaxWidth()
@@ -352,7 +351,8 @@ private fun RevenueSummaryCard(
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = containerColor)
+        colors = CardDefaults.cardColors(containerColor = containerColor),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
         Column(
             modifier = Modifier

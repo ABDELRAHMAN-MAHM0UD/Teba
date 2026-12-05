@@ -26,6 +26,8 @@ import com.example.debtmanager.presentation.screens.LoginScreen
 import com.example.debtmanager.presentation.screens.ProfitsScreen
 import com.example.debtmanager.presentation.screens.RevenueScreen
 import com.example.debtmanager.presentation.viewmodel.MainViewModel
+import com.example.shopsystem.ui.theme.ShopSystemTheme
+
 class MainActivity : FragmentActivity() {
 
     private lateinit var viewModel: MainViewModel
@@ -97,7 +99,7 @@ class MainActivity : FragmentActivity() {
         viewModel.onBiometricSuccess()
         setContent {
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                MaterialTheme {
+                ShopSystemTheme  {
                     Surface(modifier = Modifier.fillMaxSize()) {
                         val hasSavedSession by viewModel.hasSavedSession.collectAsState()
                         val isAuthenticated by viewModel.isAuthenticated.collectAsState()

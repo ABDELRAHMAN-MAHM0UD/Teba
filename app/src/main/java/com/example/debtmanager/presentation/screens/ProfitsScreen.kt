@@ -1,5 +1,6 @@
 package com.example.debtmanager.presentation.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -11,6 +12,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.debtmanager.domain.model.Expense
 import com.example.debtmanager.domain.model.Transaction
@@ -51,7 +53,7 @@ fun ProfitsScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("الأرباح") },
+                title = { Text("الأرباح", fontWeight = FontWeight.Bold) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
@@ -59,7 +61,13 @@ fun ProfitsScreen(
                             contentDescription = "رجوع"
                         )
                     }
-                }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    titleContentColor = MaterialTheme.colorScheme.onSurface,
+                    navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
+                    actionIconContentColor = MaterialTheme.colorScheme.onSurface
+                )
             )
         }
     ) { padding ->
@@ -75,12 +83,12 @@ fun ProfitsScreen(
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant
                 )
             ) {
                 Column(
-                    modifier = Modifier.padding(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -90,7 +98,8 @@ fun ProfitsScreen(
                         Text(
                             text = "تحديد الشهر والسنة",
                             style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.weight(1f)
                         )
                         TextButton(
                             onClick = {
@@ -98,7 +107,7 @@ fun ProfitsScreen(
                                 selectedMonth = currentMonth
                             }
                         ) {
-                            Text("الشهر الحالي")
+                            Text("الشهر الحالي", fontWeight = FontWeight.Bold)
                         }
                     }
 
@@ -170,6 +179,10 @@ private fun ProfitDropdownSelector(
             label = { Text(label, maxLines = 1) },
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
             singleLine = true,
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedContainerColor = MaterialTheme.colorScheme.surface,
+                unfocusedContainerColor = MaterialTheme.colorScheme.surface
+            ),
             modifier = Modifier
                 .menuAnchor()
                 .fillMaxWidth()
@@ -200,18 +213,21 @@ private fun ProfitPeriodCard(
     profit: Double
 ) {
     val isPositiveOrZero = profit >= 0.0
-    val cardBg = if (isPositiveOrZero) Color(0xFFE8F5E9) else Color(0xFFFFEBEE)
-    val profitColor = if (isPositiveOrZero) Color(0xFF1B5E20) else Color(0xFFC62828)
+    // الكارت نفسه محايد (أبيض)، ولون الربح/الخسارة يظهر في خانة النتيجة فقط
+    val resultBg = if (isPositiveOrZero) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.errorContainer
+    val resultLabelColor = if (isPositiveOrZero) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.onErrorContainer
+    val profitColor = if (isPositiveOrZero) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.error
 
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = cardBg)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text(
                 text = title,
@@ -221,40 +237,53 @@ private fun ProfitPeriodCard(
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Text(
                     text = "الإيرادات: $revenue ج.م",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = Color(0xFF2E7D32),
-                    fontWeight = FontWeight.SemiBold
+                    color = MaterialTheme.colorScheme.tertiary,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f)
                 )
                 Text(
                     text = "المصروفات: $expense ج.م",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = Color(0xFFC62828),
-                    fontWeight = FontWeight.SemiBold
+                    color = MaterialTheme.colorScheme.error,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.End,
+                    modifier = Modifier.weight(1f)
                 )
             }
 
-            HorizontalDivider()
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+            Surface(
+                color = resultBg,
+                shape = MaterialTheme.shapes.small,
+                modifier = Modifier.fillMaxWidth()
             ) {
-                Text(
-                    text = if (isPositiveOrZero) "صافي الربح" else "صافي الخسارة",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    text = "$profit ج.م",
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = profitColor
-                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = if (isPositiveOrZero) "صافي الربح" else "صافي الخسارة",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = resultLabelColor,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Text(
+                        text = "$profit ج.م",
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = profitColor
+                    )
+                }
             }
         }
     }

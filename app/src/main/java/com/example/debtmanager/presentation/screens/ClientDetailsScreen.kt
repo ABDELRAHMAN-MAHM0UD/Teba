@@ -1,5 +1,6 @@
 package com.example.debtmanager.presentation.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -13,15 +14,18 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.debtmanager.domain.model.Client
 import com.example.debtmanager.domain.model.Transaction
 import com.example.debtmanager.domain.model.TransactionType
@@ -133,7 +137,7 @@ fun ClientDetailsScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(client?.name ?: "تفاصيل العميل") },
+                title = { Text(client?.name ?: "تفاصيل العميل", fontWeight = FontWeight.Bold) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "رجوع")
@@ -149,219 +153,233 @@ fun ClientDetailsScreen(
                             )
                         }
                     }
-                }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    titleContentColor = MaterialTheme.colorScheme.onSurface,
+                    navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
+                    actionIconContentColor = MaterialTheme.colorScheme.onSurface
+                )
             )
         }
     ) { padding ->
         client?.let { currentClient ->
             val currentNotes = currentClient.notes?.trim().orEmpty()
 
-            Column(
+            // كل المحتوى داخل قائمة واحدة قابلة للتمرير عشان السجل ياخد المساحة الكاملة حتى على الشاشات الصغيرة
+            LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(padding)
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                    .padding(horizontal = 16.dp),
+                contentPadding = PaddingValues(vertical = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.primaryContainer
-                    )
-                ) {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                item(key = "client_header") {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.surface
+                        ),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
                     ) {
-                        // 1) الاسم (قابل للتعديل بالضغط)
-                        if (editingField == EditableClientField.NAME) {
-                            InlineEditableField(
-                                value = draftText,
-                                onValueChange = { draftText = it },
-                                label = "اسم العميل",
-                                keyboardType = KeyboardType.Text,
-                                onSave = { commitEditing(currentClient) },
-                                onCancel = { editingField = null }
-                            )
-                        } else {
-                            Text(
-                                text = currentClient.name,
-                                style = MaterialTheme.typography.headlineSmall,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable { startEditing(EditableClientField.NAME, currentClient) }
-                            )
-                        }
-
-                        // 2) رقم التليفون و 3) رقم الصفحة (كل منهما قابل للتعديل بالضغط)
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            Box(modifier = Modifier.weight(1f)) {
-                                if (editingField == EditableClientField.PHONE) {
-                                    InlineEditableField(
-                                        value = draftText,
-                                        onValueChange = { draftText = it },
-                                        label = "رقم التليفون",
-                                        keyboardType = KeyboardType.Phone,
-                                        onSave = { commitEditing(currentClient) },
-                                        onCancel = { editingField = null }
-                                    )
-                                } else {
-                                    Text(
-                                        text = "الهاتف: ${currentClient.phone.ifBlank { "غير مسجل" }}",
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .clickable {
-                                                startEditing(EditableClientField.PHONE, currentClient)
-                                            }
-                                    )
-                                }
+                            // 1) الاسم (قابل للتعديل بالضغط)
+                            if (editingField == EditableClientField.NAME) {
+                                InlineEditableField(
+                                    value = draftText,
+                                    onValueChange = { draftText = it },
+                                    label = "اسم العميل",
+                                    keyboardType = KeyboardType.Text,
+                                    onSave = { commitEditing(currentClient) },
+                                    onCancel = { editingField = null }
+                                )
+                            } else {
+                                EditableText(
+                                    text = currentClient.name,
+                                    style = MaterialTheme.typography.headlineSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    onClick = { startEditing(EditableClientField.NAME, currentClient) }
+                                )
                             }
 
-                            Box(modifier = Modifier.weight(1f)) {
-                                if (editingField == EditableClientField.PAGE_NUMBER) {
-                                    InlineEditableField(
-                                        value = draftText,
-                                        onValueChange = { input ->
-                                            if (input.length <= 6 && input.all { it.isDigit() }) {
-                                                draftText = input
+                            // 2) رقم التليفون
+                            if (editingField == EditableClientField.PHONE) {
+                                InlineEditableField(
+                                    value = draftText,
+                                    onValueChange = { draftText = it },
+                                    label = "رقم التليفون",
+                                    keyboardType = KeyboardType.Phone,
+                                    onSave = { commitEditing(currentClient) },
+                                    onCancel = { editingField = null }
+                                )
+                            } else {
+                                EditableText(
+                                    text = "الهاتف: ${currentClient.phone.ifBlank { "غير مسجل" }}",
+                                    onClick = { startEditing(EditableClientField.PHONE, currentClient) }
+                                )
+                            }
+
+                            // 3) رقم الصفحة
+                            if (editingField == EditableClientField.PAGE_NUMBER) {
+                                InlineEditableField(
+                                    value = draftText,
+                                    onValueChange = { input ->
+                                        if (input.length <= 6 && input.all { it.isDigit() }) {
+                                            draftText = input
+                                        }
+                                    },
+                                    label = "رقم الصفحة",
+                                    keyboardType = KeyboardType.Number,
+                                    onSave = { commitEditing(currentClient) },
+                                    onCancel = { editingField = null }
+                                )
+                            } else {
+                                EditableText(
+                                    text = "الصفحة: ${currentClient.pageNumber ?: "غير مسجل"}",
+                                    onClick = { startEditing(EditableClientField.PAGE_NUMBER, currentClient) }
+                                )
+                            }
+
+                            // 4) الملاحظات (ظاهرة دائماً في مكانها وقابلة للإضافة أو التعديل بالضغط)
+                            if (editingField == EditableClientField.NOTES) {
+                                InlineEditableField(
+                                    value = draftText,
+                                    onValueChange = { input ->
+                                        if (input.length <= 120) {
+                                            draftText = input
+                                        }
+                                    },
+                                    label = "ملاحظات",
+                                    keyboardType = KeyboardType.Text,
+                                    onSave = { commitEditing(currentClient) },
+                                    onCancel = { editingField = null }
+                                )
+                            } else {
+                                EditableText(
+                                    text = if (currentNotes.isBlank()) {
+                                        "ملاحظات: لا توجد"
+                                    } else {
+                                        "ملاحظات: $currentNotes"
+                                    },
+                                    onClick = { startEditing(EditableClientField.NOTES, currentClient) }
+                                )
+                            }
+
+                            HorizontalDivider(
+                                modifier = Modifier.padding(vertical = 6.dp),
+                                color = MaterialTheme.colorScheme.outlineVariant
+                            )
+
+                            // 5) إجمالي المديونية (قابل للتعديل بالضغط) داخل خانة حمراء هادئة
+                            Surface(
+                                color = MaterialTheme.colorScheme.errorContainer,
+                                shape = MaterialTheme.shapes.small,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Box(modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)) {
+                                    if (editingField == EditableClientField.TOTAL_DEBT) {
+                                        InlineEditableField(
+                                            value = draftText,
+                                            onValueChange = { draftText = it },
+                                            label = "إجمالي المديونية",
+                                            keyboardType = KeyboardType.Decimal,
+                                            onSave = { commitEditing(currentClient) },
+                                            onCancel = { editingField = null }
+                                        )
+                                    } else {
+                                        EditableText(
+                                            text = "إجمالي المديونية: ${currentClient.totalDebt} ج.م",
+                                            style = MaterialTheme.typography.titleLarge,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            color = MaterialTheme.colorScheme.onErrorContainer,
+                                            iconTint = MaterialTheme.colorScheme.onErrorContainer,
+                                            onClick = {
+                                                startEditing(EditableClientField.TOTAL_DEBT, currentClient)
                                             }
-                                        },
-                                        label = "رقم الصفحة",
-                                        keyboardType = KeyboardType.Number,
-                                        onSave = { commitEditing(currentClient) },
-                                        onCancel = { editingField = null }
-                                    )
-                                } else {
-                                    Text(
-                                        text = "الصفحة: ${currentClient.pageNumber ?: "غير مسجل"}",
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .clickable {
-                                                startEditing(EditableClientField.PAGE_NUMBER, currentClient)
-                                            }
-                                    )
+                                        )
+                                    }
                                 }
                             }
-                        }
-
-                        // 4) الملاحظات (ظاهرة دائماً في مكانها وقابلة للإضافة أو التعديل بالضغط)
-                        if (editingField == EditableClientField.NOTES) {
-                            InlineEditableField(
-                                value = draftText,
-                                onValueChange = { input ->
-                                    if (input.length <= 120) {
-                                        draftText = input
-                                    }
-                                },
-                                label = "ملاحظات",
-                                keyboardType = KeyboardType.Text,
-                                onSave = { commitEditing(currentClient) },
-                                onCancel = { editingField = null }
-                            )
-                        } else {
-                            Text(
-                                text = if (currentNotes.isBlank()) {
-                                    "ملاحظات: "
-                                } else {
-                                    "ملاحظات: $currentNotes"
-                                },
-                                style = MaterialTheme.typography.bodySmall,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable {
-                                        startEditing(EditableClientField.NOTES, currentClient)
-                                    }
-                            )
-                        }
-
-                        HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
-
-                        // 5) الرصيد الإجمالي / إجمالي المديونية (قابل للتعديل بالضغط)
-                        if (editingField == EditableClientField.TOTAL_DEBT) {
-                            InlineEditableField(
-                                value = draftText,
-                                onValueChange = { draftText = it },
-                                label = "إجمالي المديونية",
-                                keyboardType = KeyboardType.Decimal,
-                                onSave = { commitEditing(currentClient) },
-                                onCancel = { editingField = null }
-                            )
-                        } else {
-                            Text(
-                                text = "إجمالي المديونية: ${currentClient.totalDebt} ج.م",
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = MaterialTheme.colorScheme.error,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable {
-                                        startEditing(EditableClientField.TOTAL_DEBT, currentClient)
-                                    }
-                            )
                         }
                     }
                 }
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Button(
-                        onClick = {
-                            viewModel.clearTransactionError()
-                            activeDialogType = TransactionType.PAYMENT
-                        },
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(50.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2E7D32))
+                item(key = "action_buttons") {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Text("سداد", style = MaterialTheme.typography.titleMedium)
-                    }
+                        Button(
+                            onClick = {
+                                viewModel.clearTransactionError()
+                                activeDialogType = TransactionType.PAYMENT
+                            },
+                            shape = MaterialTheme.shapes.medium,
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(56.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.tertiary,
+                                contentColor = MaterialTheme.colorScheme.onTertiary
+                            )
+                        ) {
+                            Text("سداد", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        }
 
-                    Button(
-                        onClick = {
-                            viewModel.clearTransactionError()
-                            activeDialogType = TransactionType.ADDITION
-                        },
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(50.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFC62828))
-                    ) {
-                        Text("إضافة", style = MaterialTheme.typography.titleMedium)
+                        Button(
+                            onClick = {
+                                viewModel.clearTransactionError()
+                                activeDialogType = TransactionType.ADDITION
+                            },
+                            shape = MaterialTheme.shapes.medium,
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(56.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.error,
+                                contentColor = MaterialTheme.colorScheme.onError
+                            )
+                        ) {
+                            Text("إضافة", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        }
                     }
                 }
 
                 transactionError?.let { errorMsg ->
-                    Text(
-                        text = errorMsg,
-                        color = MaterialTheme.colorScheme.error,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-
-                Text(
-                    text = "سجل العمليات (اضغط مطولاً على عملية لحذفها)",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
-
-                LazyColumn(
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.fillMaxSize()
-                ) {
-                    items(transactions, key = { it.id }) { tx ->
-                        TransactionRow(
-                            tx = tx,
-                            onLongClick = { transactionToDelete = tx }
+                    item(key = "transaction_error") {
+                        Text(
+                            text = errorMsg,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.error,
+                            fontWeight = FontWeight.Bold
                         )
                     }
+                }
+
+                item(key = "transactions_header") {
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = "سجل العمليات",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = "اضغط مطولاً على عملية لحذفها",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+
+                items(transactions, key = { it.id }) { tx ->
+                    TransactionRow(
+                        tx = tx,
+                        onLongClick = { transactionToDelete = tx }
+                    )
                 }
             }
         }
@@ -369,7 +387,7 @@ fun ClientDetailsScreen(
         if (showDeleteClientConfirm) {
             AlertDialog(
                 onDismissRequest = { showDeleteClientConfirm = false },
-                title = { Text("مسح العميل") },
+                title = { Text("مسح العميل", fontWeight = FontWeight.Bold) },
                 text = {
                     Text("هل أنت متأكد من مسح العميل (${client?.name ?: ""}) وجميع عملياته نهائياً؟")
                 },
@@ -381,11 +399,13 @@ fun ClientDetailsScreen(
                                 onBack()
                             }
                         },
+                        shape = MaterialTheme.shapes.medium,
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.error
+                            containerColor = MaterialTheme.colorScheme.error,
+                            contentColor = MaterialTheme.colorScheme.onError
                         )
                     ) {
-                        Text("مسح")
+                        Text("مسح", fontWeight = FontWeight.Bold)
                     }
                 },
                 dismissButton = {
@@ -405,7 +425,7 @@ fun ClientDetailsScreen(
 
             AlertDialog(
                 onDismissRequest = { transactionToDelete = null },
-                title = { Text("حذف العملية") },
+                title = { Text("حذف العملية", fontWeight = FontWeight.Bold) },
                 text = {
                     Text("هل تريد حذف $txLabel وتحديث إجمالي المديونية تلقائياً؟")
                 },
@@ -416,11 +436,13 @@ fun ClientDetailsScreen(
                             transactionToDelete = null
                             viewModel.deleteTransaction(clientId, targetId)
                         },
+                        shape = MaterialTheme.shapes.medium,
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.error
+                            containerColor = MaterialTheme.colorScheme.error,
+                            contentColor = MaterialTheme.colorScheme.onError
                         )
                     ) {
-                        Text("حذف")
+                        Text("حذف", fontWeight = FontWeight.Bold)
                     }
                 },
                 dismissButton = {
@@ -449,6 +471,43 @@ fun ClientDetailsScreen(
     }
 }
 
+/**
+ * نص قابل للتعديل بالضغط، مع أيقونة قلم ظاهرة عشان يبان إنه قابل للتعديل.
+ */
+@Composable
+private fun EditableText(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    style: TextStyle = MaterialTheme.typography.bodyLarge,
+    fontWeight: FontWeight? = null,
+    color: Color = Color.Unspecified,
+    iconTint: Color = MaterialTheme.colorScheme.onSurfaceVariant
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = text,
+            style = style,
+            fontWeight = fontWeight,
+            color = color,
+            modifier = Modifier.weight(1f)
+        )
+        Spacer(modifier = Modifier.width(10.dp))
+        Icon(
+            imageVector = Icons.Default.Edit,
+            contentDescription = "تعديل",
+            tint = iconTint,
+            modifier = Modifier.size(20.dp)
+        )
+    }
+}
+
 @Composable
 private fun InlineEditableField(
     value: String,
@@ -468,13 +527,17 @@ private fun InlineEditableField(
             imeAction = ImeAction.Done
         ),
         keyboardActions = KeyboardActions(onDone = { onSave() }),
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedContainerColor = MaterialTheme.colorScheme.surface,
+            unfocusedContainerColor = MaterialTheme.colorScheme.surface
+        ),
         trailingIcon = {
             Row {
                 IconButton(onClick = onSave) {
                     Icon(
                         imageVector = Icons.Default.Check,
                         contentDescription = "حفظ",
-                        tint = Color(0xFF2E7D32)
+                        tint = MaterialTheme.colorScheme.tertiary
                     )
                 }
                 IconButton(onClick = onCancel) {
@@ -497,6 +560,7 @@ fun TransactionRow(
 ) {
     val dateFormatter = remember { SimpleDateFormat("yyyy/MM/dd", Locale("ar")) }
     val isPayment = tx.type == TransactionType.PAYMENT
+    val accent = if (isPayment) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.error
 
     Card(
         modifier = Modifier
@@ -504,37 +568,48 @@ fun TransactionRow(
             .combinedClickable(
                 onClick = {},
                 onLongClick = onLongClick
-            )
+            ),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(12.dp),
+                .padding(16.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(modifier = Modifier.weight(1f)) {
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(end = 12.dp)
+            ) {
                 Text(
                     text = if (isPayment) "سداد نقدي" else "إضافة: ${tx.itemName}",
+                    style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
-                    color = if (isPayment) Color(0xFF2E7D32) else Color(0xFFC62828)
+                    color = accent
                 )
                 if (isPayment && tx.notes.isNotBlank()) {
                     Text(
                         text = "ملاحظة: ${tx.notes}",
-                        style = MaterialTheme.typography.bodySmall
+                        style = MaterialTheme.typography.bodyMedium
                     )
                 }
                 Text(
                     text = dateFormatter.format(Date(tx.date)),
-                    style = MaterialTheme.typography.bodySmall
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.W600,
+                    fontSize = 17.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             Text(
                 text = "${if (isPayment) "-" else "+"} ${tx.amount} ج.م",
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = if (isPayment) Color(0xFF2E7D32) else Color(0xFFC62828)
+                fontWeight = FontWeight.ExtraBold,
+                color = accent
             )
         }
     }
