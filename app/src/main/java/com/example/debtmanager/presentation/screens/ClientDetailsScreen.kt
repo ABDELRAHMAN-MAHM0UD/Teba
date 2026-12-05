@@ -31,7 +31,7 @@ import java.text.SimpleDateFormat
 import java.util.*
 
 private enum class EditableClientField {
-    NAME, TOTAL_DEBT, PHONE, PAGE_NUMBER
+    NAME, TOTAL_DEBT, PHONE, PAGE_NUMBER, NOTES
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -49,7 +49,7 @@ fun ClientDetailsScreen(
     var showDeleteClientConfirm by remember { mutableStateOf(false) }
     var transactionToDelete by remember { mutableStateOf<Transaction?>(null) }
 
-    // حالة التعديل المباشر للحقول الأربعة
+    // حالة التعديل المباشر للحقول
     var editingField by remember { mutableStateOf<EditableClientField?>(null) }
     var draftText by remember { mutableStateOf("") }
 
@@ -61,6 +61,7 @@ fun ClientDetailsScreen(
             EditableClientField.TOTAL_DEBT -> currentClient.totalDebt.toString()
             EditableClientField.PHONE -> currentClient.phone
             EditableClientField.PAGE_NUMBER -> currentClient.pageNumber?.toString() ?: ""
+            EditableClientField.NOTES -> currentClient.notes ?: ""
         }
     }
 
@@ -73,7 +74,8 @@ fun ClientDetailsScreen(
                     name = draftText,
                     totalDebt = currentClient.totalDebt,
                     pageNumber = currentClient.pageNumber,
-                    phone = currentClient.phone
+                    phone = currentClient.phone,
+                    notes = currentClient.notes ?: ""
                 ) { editingField = null }
             }
             EditableClientField.TOTAL_DEBT -> {
@@ -86,7 +88,8 @@ fun ClientDetailsScreen(
                     name = currentClient.name,
                     totalDebt = parsedDebt,
                     pageNumber = currentClient.pageNumber,
-                    phone = currentClient.phone
+                    phone = currentClient.phone,
+                    notes = currentClient.notes ?: ""
                 ) { editingField = null }
             }
             EditableClientField.PHONE -> {
@@ -95,7 +98,8 @@ fun ClientDetailsScreen(
                     name = currentClient.name,
                     totalDebt = currentClient.totalDebt,
                     pageNumber = currentClient.pageNumber,
-                    phone = draftText
+                    phone = draftText,
+                    notes = currentClient.notes ?: ""
                 ) { editingField = null }
             }
             EditableClientField.PAGE_NUMBER -> {
@@ -105,7 +109,18 @@ fun ClientDetailsScreen(
                     name = currentClient.name,
                     totalDebt = currentClient.totalDebt,
                     pageNumber = parsedPage,
-                    phone = currentClient.phone
+                    phone = currentClient.phone,
+                    notes = currentClient.notes ?: ""
+                ) { editingField = null }
+            }
+            EditableClientField.NOTES -> {
+                viewModel.updateClient(
+                    currentClient = currentClient,
+                    name = currentClient.name,
+                    totalDebt = currentClient.totalDebt,
+                    pageNumber = currentClient.pageNumber,
+                    phone = currentClient.phone,
+                    notes = draftText
                 ) { editingField = null }
             }
         }
@@ -139,6 +154,8 @@ fun ClientDetailsScreen(
         }
     ) { padding ->
         client?.let { currentClient ->
+            val currentNotes = currentClient.notes?.trim().orEmpty()
+
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -232,16 +249,39 @@ fun ClientDetailsScreen(
                             }
                         }
 
-                        if (currentClient.notes.isNotBlank()) {
+                        // 4) الملاحظات (ظاهرة دائماً في مكانها وقابلة للإضافة أو التعديل بالضغط)
+                        if (editingField == EditableClientField.NOTES) {
+                            InlineEditableField(
+                                value = draftText,
+                                onValueChange = { input ->
+                                    if (input.length <= 120) {
+                                        draftText = input
+                                    }
+                                },
+                                label = "ملاحظات",
+                                keyboardType = KeyboardType.Text,
+                                onSave = { commitEditing(currentClient) },
+                                onCancel = { editingField = null }
+                            )
+                        } else {
                             Text(
-                                text = "ملاحظات: ${currentClient.notes}",
-                                style = MaterialTheme.typography.bodySmall
+                                text = if (currentNotes.isBlank()) {
+                                    "ملاحظات: "
+                                } else {
+                                    "ملاحظات: $currentNotes"
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        startEditing(EditableClientField.NOTES, currentClient)
+                                    }
                             )
                         }
 
                         HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
 
-                        // 4) الرصيد الإجمالي / إجمالي المديونية (قابل للتعديل بالضغط)
+                        // 5) الرصيد الإجمالي / إجمالي المديونية (قابل للتعديل بالضغط)
                         if (editingField == EditableClientField.TOTAL_DEBT) {
                             InlineEditableField(
                                 value = draftText,
@@ -399,8 +439,8 @@ fun ClientDetailsScreen(
                     viewModel.clearTransactionError()
                     activeDialogType = null
                 },
-                onConfirm = { amount, date, itemName ->
-                    viewModel.recordTransaction(clientId, type, amount, date, itemName) {
+                onConfirm = { amount, date, itemName, notes ->
+                    viewModel.recordTransaction(clientId, type, amount, date, itemName, notes) {
                         activeDialogType = null
                     }
                 }
@@ -473,12 +513,18 @@ fun TransactionRow(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = if (isPayment) "سداد نقدي" else "إضافة: ${tx.itemName}",
                     fontWeight = FontWeight.Bold,
                     color = if (isPayment) Color(0xFF2E7D32) else Color(0xFFC62828)
                 )
+                if (isPayment && tx.notes.isNotBlank()) {
+                    Text(
+                        text = "ملاحظة: ${tx.notes}",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
                 Text(
                     text = dateFormatter.format(Date(tx.date)),
                     style = MaterialTheme.typography.bodySmall

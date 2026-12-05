@@ -106,6 +106,7 @@ class MainViewModel(
         totalDebt: Double,
         pageNumber: Int?,
         phone: String,
+        notes: String = currentClient.notes,
         onSuccess: () -> Unit
     ) {
         viewModelScope.launch {
@@ -124,7 +125,8 @@ class MainViewModel(
                 name = cleanName,
                 totalDebt = totalDebt,
                 pageNumber = pageNumber,
-                phone = phone.trim()
+                phone = phone.trim(),
+                notes = notes.trim().take(120)
             )
             repository.updateClient(updated)
                 .onSuccess { onSuccess() }
@@ -158,6 +160,7 @@ class MainViewModel(
         amount: Double,
         date: Long,
         itemName: String = "",
+        notes: String = "",
         onSuccess: () -> Unit
     ) {
         viewModelScope.launch {
@@ -167,7 +170,8 @@ class MainViewModel(
                 type = type,
                 amount = amount,
                 date = date,
-                itemName = itemName.trim()
+                itemName = itemName.trim(),
+                notes = notes.trim()
             )
             repository.addTransaction(tx)
                 .onSuccess { onSuccess() }
@@ -176,7 +180,6 @@ class MainViewModel(
                 }
         }
     }
-
     fun deleteTransaction(clientId: String, transactionId: String) {
         viewModelScope.launch {
             _transactionError.value = null

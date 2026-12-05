@@ -102,10 +102,11 @@ fun TransactionDialog(
     type: TransactionType,
     errorMessage: String? = null,
     onDismiss: () -> Unit,
-    onConfirm: (amount: Double, date: Long, itemName: String) -> Unit
+    onConfirm: (amount: Double, date: Long, itemName: String, notes: String) -> Unit
 ) {
     var amountText by remember { mutableStateOf("") }
     var itemName by remember { mutableStateOf("") }
+    var notes by remember { mutableStateOf("") }
     var selectedDateMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var showDatePicker by remember { mutableStateOf(false) }
 
@@ -149,6 +150,14 @@ fun TransactionDialog(
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
+                } else {
+                    OutlinedTextField(
+                        value = notes,
+                        onValueChange = { notes = it },
+                        label = { Text("ملاحظات (اختياري)") },
+                        maxLines = 2,
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
 
                 OutlinedButton(
@@ -172,7 +181,7 @@ fun TransactionDialog(
             Button(onClick = {
                 val amount = amountText.toDoubleOrNull() ?: 0.0
                 if (amount > 0 && (type == TransactionType.PAYMENT || itemName.isNotBlank())) {
-                    onConfirm(amount, selectedDateMillis, itemName)
+                    onConfirm(amount, selectedDateMillis, itemName, notes)
                 }
             }) {
                 Text("تأكيد")

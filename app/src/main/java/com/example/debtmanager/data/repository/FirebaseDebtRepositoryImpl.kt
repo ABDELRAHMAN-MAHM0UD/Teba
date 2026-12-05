@@ -102,7 +102,8 @@ class FirebaseDebtRepositoryImpl(
                 "name" to client.name,
                 "totalDebt" to client.totalDebt,
                 "pageNumber" to client.pageNumber,
-                "phone" to client.phone
+                "phone" to client.phone,
+                "notes" to (client.notes ?: "").take(120)
             )
             clientDoc.update(updates).await()
             Result.success(Unit)
