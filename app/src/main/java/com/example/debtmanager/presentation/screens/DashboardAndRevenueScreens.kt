@@ -7,6 +7,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.People
+import androidx.compose.material.icons.filled.ReceiptLong
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -21,7 +22,9 @@ import java.util.*
 @Composable
 fun DashboardScreen(
     onOpenClients: () -> Unit,
-    onOpenRevenue: () -> Unit
+    onOpenRevenue: () -> Unit,
+    onOpenExpenses: () -> Unit,
+    onOpenProfits: () -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -38,18 +41,18 @@ fun DashboardScreen(
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
-            text = "إدارة الحسابات والإيرادات",
+            text = "إدارة الحسابات والإيرادات والمصروفات والأرباح",
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
 
-        Spacer(modifier = Modifier.height(40.dp))
+        Spacer(modifier = Modifier.height(36.dp))
 
         Button(
             onClick = onOpenClients,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(64.dp),
+                .height(60.dp),
             shape = MaterialTheme.shapes.large
         ) {
             Icon(
@@ -65,13 +68,13 @@ fun DashboardScreen(
             )
         }
 
-        Spacer(modifier = Modifier.height(18.dp))
+        Spacer(modifier = Modifier.height(14.dp))
 
         Button(
             onClick = onOpenRevenue,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(64.dp),
+                .height(60.dp),
             shape = MaterialTheme.shapes.large,
             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2E7D32))
         ) {
@@ -83,6 +86,52 @@ fun DashboardScreen(
             Spacer(modifier = Modifier.width(12.dp))
             Text(
                 text = "الإيراد",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold
+            )
+        }
+
+        Spacer(modifier = Modifier.height(14.dp))
+
+        Button(
+            onClick = onOpenExpenses,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(60.dp),
+            shape = MaterialTheme.shapes.large,
+            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFC62828))
+        ) {
+            Icon(
+                imageVector = Icons.Default.ReceiptLong,
+                contentDescription = null,
+                modifier = Modifier.size(24.dp)
+            )
+            Spacer(modifier = Modifier.width(12.dp))
+            Text(
+                text = "المصروفات",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold
+            )
+        }
+
+        Spacer(modifier = Modifier.height(14.dp))
+
+        Button(
+            onClick = onOpenProfits,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(60.dp),
+            shape = MaterialTheme.shapes.large,
+            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1565C0))
+        ) {
+            Icon(
+                imageVector = Icons.Default.AccountBalanceWallet,
+                contentDescription = null,
+                modifier = Modifier.size(24.dp)
+            )
+            Spacer(modifier = Modifier.width(12.dp))
+            Text(
+                text = "الأرباح",
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold
             )
@@ -107,7 +156,6 @@ fun RevenueScreen(
     var selectedMonth by remember { mutableIntStateOf(currentMonth) }
     var selectedDay by remember { mutableIntStateOf(currentDay) }
 
-    // حساب أقصى عدد أيام في الشهر والسنة المختارين
     val maxDaysInSelectedMonth = remember(selectedYear, selectedMonth) {
         Calendar.getInstance().apply {
             set(Calendar.YEAR, selectedYear)
@@ -122,7 +170,6 @@ fun RevenueScreen(
         }
     }
 
-    // قائمة السنوات (من 5 سنوات سابقة حتى السنة الحالية، مع إمكانية إضافة السنة المختارة إذا كانت خارج النطاق)
     val yearOptions = remember(currentYear, selectedYear) {
         val base = ((currentYear - 5)..currentYear).toList().reversed()
         if (selectedYear !in base) (base + selectedYear).sortedDescending() else base
@@ -161,7 +208,6 @@ fun RevenueScreen(
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // كارت اختيار التاريخ (اليوم - الشهر - السنة)
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(
@@ -227,7 +273,6 @@ fun RevenueScreen(
                 }
             }
 
-            // الإيراد اليومي
             RevenueSummaryCard(
                 title = "الإيراد اليومي ($selectedDay ${monthNameArabic(selectedMonth)} $selectedYear)",
                 amount = dailyRevenue,
@@ -235,7 +280,6 @@ fun RevenueScreen(
                 amountColor = Color(0xFF1B5E20)
             )
 
-            // الإيراد الشهري
             RevenueSummaryCard(
                 title = "الإيراد الشهري (${monthNameArabic(selectedMonth)} $selectedYear)",
                 amount = monthlyRevenue,
@@ -243,7 +287,6 @@ fun RevenueScreen(
                 amountColor = Color(0xFF0D47A1)
             )
 
-            // الإيراد السنوي
             RevenueSummaryCard(
                 title = "الإيراد السنوي ($selectedYear)",
                 amount = yearlyRevenue,
@@ -374,7 +417,7 @@ private fun calculateRevenues(
     )
 }
 
-private fun monthNameArabic(month: Int): String = when (month) {
+internal fun monthNameArabic(month: Int): String = when (month) {
     1 -> "يناير"
     2 -> "فبراير"
     3 -> "مارس"

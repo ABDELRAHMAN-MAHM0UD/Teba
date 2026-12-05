@@ -1,6 +1,7 @@
 package com.example.debtmanager.data.repository
 
 import com.example.debtmanager.domain.model.Client
+import com.example.debtmanager.domain.model.Expense
 import com.example.debtmanager.domain.model.Transaction
 import com.example.debtmanager.domain.model.TransactionType
 import com.example.debtmanager.domain.repository.DebtRepository
@@ -243,6 +244,48 @@ class FirebaseDebtRepositoryImpl(
             clientsListener.remove()
             txListeners.values.forEach { it.remove() }
             txListeners.clear()
+        }
+    }
+
+    // أضف هذه الدوال داخل FirebaseDebtRepositoryImpl
+
+    private fun userExpensesCollection() = auth.currentUser?.uid?.let { uid ->
+        firestore.collection("users").document(uid).collection("expenses")
+    } ?: throw IllegalStateException("المستخدم غير مسجل الدخول")
+
+    override fun getExpensesFlow(): Flow<List<Expense>> = callbackFlow {
+        val listener = userExpensesCollection()
+            .orderBy("date", Query.Direction.DESCENDING)
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    close(error)
+                    return@addSnapshotListener
+                }
+                val list = snapshot?.documents?.mapNotNull { doc ->
+                    doc.toObject(Expense::class.java)?.copy(id = doc.id)
+                } ?: emptyList()
+                trySend(list)
+            }
+        awaitClose { listener.remove() }
+    }
+
+    override suspend fun addExpense(expense: Expense): Result<Unit> {
+        return try {
+            val docRef = userExpensesCollection().document()
+            val finalExpense = expense.copy(id = docRef.id)
+            docRef.set(finalExpense).await()
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun deleteExpense(expenseId: String): Result<Unit> {
+        return try {
+            userExpensesCollection().document(expenseId).delete().await()
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(e)
         }
     }
 }

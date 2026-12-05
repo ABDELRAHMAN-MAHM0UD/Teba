@@ -20,8 +20,10 @@ import androidx.navigation.compose.rememberNavController
 import com.example.debtmanager.data.repository.FirebaseDebtRepositoryImpl
 import com.example.debtmanager.presentation.screens.ClientDetailsScreen
 import com.example.debtmanager.presentation.screens.DashboardScreen
+import com.example.debtmanager.presentation.screens.ExpensesScreen
 import com.example.debtmanager.presentation.screens.HomeScreen
 import com.example.debtmanager.presentation.screens.LoginScreen
+import com.example.debtmanager.presentation.screens.ProfitsScreen
 import com.example.debtmanager.presentation.screens.RevenueScreen
 import com.example.debtmanager.presentation.viewmodel.MainViewModel
 class MainActivity : FragmentActivity() {
@@ -35,7 +37,10 @@ class MainActivity : FragmentActivity() {
             composable("dashboard") {
                 DashboardScreen(
                     onOpenClients = { navController.navigate("home") },
-                    onOpenRevenue = { navController.navigate("revenue") }
+                    onOpenRevenue = { navController.navigate("revenue")},
+                    onOpenExpenses = {navController.navigate("expenses")},
+                    onOpenProfits = {navController.navigate("Profits")}
+
                 )
             }
             composable("home") {
@@ -51,6 +56,18 @@ class MainActivity : FragmentActivity() {
                 RevenueScreen(
                     viewModel = viewModel,
                     onBack = { navController.popBackStack() }
+                )
+            }
+            composable("expenses"){
+                ExpensesScreen(
+                    viewModel = viewModel,
+                    onBack = {navController.popBackStack()}
+                )
+            }
+            composable("Profits"){
+                ProfitsScreen(
+                    viewModel = viewModel,
+                    onBack = {navController.popBackStack()}
                 )
             }
             composable("details/{clientId}") { backStackEntry ->
@@ -142,13 +159,33 @@ class MainActivity : FragmentActivity() {
 @Composable
 fun AppNavigation(viewModel: MainViewModel) {
     val navController = rememberNavController()
-    NavHost(navController = navController, startDestination = "home") {
+    NavHost(navController = navController, startDestination = "dashboard") {
+        composable("dashboard") {
+            DashboardScreen(
+                onOpenClients = { navController.navigate("home") },
+                onOpenRevenue = { navController.navigate("revenue") },
+                onOpenExpenses = { navController.navigate("expenses") },
+                onOpenProfits = { navController.navigate("Profits") }
+            )
+        }
         composable("home") {
             HomeScreen(
                 viewModel = viewModel,
                 onClientClick = { clientId ->
                     navController.navigate("details/$clientId")
                 },
+                onBack = { navController.popBackStack() }
+            )
+        }
+        composable("revenue") {
+            RevenueScreen(
+                viewModel = viewModel,
+                onBack = { navController.popBackStack() }
+            )
+        }
+        composable("expenses") {
+            ExpensesScreen(
+                viewModel = viewModel,
                 onBack = { navController.popBackStack() }
             )
         }

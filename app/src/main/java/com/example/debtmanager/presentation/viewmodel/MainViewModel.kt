@@ -3,6 +3,7 @@ package com.example.debtmanager.presentation.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.debtmanager.domain.model.Client
+import com.example.debtmanager.domain.model.Expense
 import com.example.debtmanager.domain.model.Transaction
 import com.example.debtmanager.domain.model.TransactionType
 import com.example.debtmanager.domain.repository.DebtRepository
@@ -57,6 +58,56 @@ class MainViewModel(
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
+    // أضف هذه الخصائص والدوال داخل MainViewModel
+
+    private val _expenseError = MutableStateFlow<String?>(null)
+    val expenseError: StateFlow<String?> = _expenseError.asStateFlow()
+
+    val expenses: StateFlow<List<Expense>> = repository
+        .getExpensesFlow()
+        .map { list -> list.sortedByDescending { it.date } }
+        .catch { emit(emptyList()) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    fun clearExpenseError() {
+        _expenseError.value = null
+    }
+
+    fun addExpense(amount: Double, type: String, date: Long, onSuccess: () -> Unit) {
+        viewModelScope.launch {
+            _expenseError.value = null
+            val cleanType = type.trim()
+            if (amount <= 0.0) {
+                _expenseError.value = "يرجى إدخال مبلغ صحيح أكبر من صفر"
+                return@launch
+            }
+            if (cleanType.isBlank()) {
+                _expenseError.value = "يرجى إدخال نوع المصروف"
+                return@launch
+            }
+
+            val expense = Expense(
+                amount = amount,
+                type = cleanType,
+                date = date
+            )
+            repository.addExpense(expense)
+                .onSuccess { onSuccess() }
+                .onFailure { err ->
+                    _expenseError.value = err.message ?: "تعذر حفظ المصروف"
+                }
+        }
+    }
+
+    fun deleteExpense(expenseId: String) {
+        viewModelScope.launch {
+            _expenseError.value = null
+            repository.deleteExpense(expenseId)
+                .onFailure { err ->
+                    _expenseError.value = err.message ?: "تعذر حذف المصروف"
+                }
+        }
+    }
     fun onBiometricSuccess() {
         _isAuthenticated.value = true
     }
