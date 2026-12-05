@@ -31,6 +31,11 @@ class MainViewModel(
     private val _isLoading = MutableStateFlow(false)
     val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
 
+    val allPayments: StateFlow<List<Transaction>> = repository
+        .getAllPaymentTransactionsFlow()
+        .catch { emit(emptyList()) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
     val filteredClients: StateFlow<List<Client>> = combine(
         repository.getClientsFlow().catch { emit(emptyList()) },
         _searchQuery

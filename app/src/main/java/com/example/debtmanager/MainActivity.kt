@@ -19,12 +19,50 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.example.debtmanager.data.repository.FirebaseDebtRepositoryImpl
 import com.example.debtmanager.presentation.screens.ClientDetailsScreen
+import com.example.debtmanager.presentation.screens.DashboardScreen
 import com.example.debtmanager.presentation.screens.HomeScreen
 import com.example.debtmanager.presentation.screens.LoginScreen
+import com.example.debtmanager.presentation.screens.RevenueScreen
 import com.example.debtmanager.presentation.viewmodel.MainViewModel
 class MainActivity : FragmentActivity() {
 
     private lateinit var viewModel: MainViewModel
+
+    @Composable
+    fun AppNavigation(viewModel: MainViewModel) {
+        val navController = rememberNavController()
+        NavHost(navController = navController, startDestination = "dashboard") {
+            composable("dashboard") {
+                DashboardScreen(
+                    onOpenClients = { navController.navigate("home") },
+                    onOpenRevenue = { navController.navigate("revenue") }
+                )
+            }
+            composable("home") {
+                HomeScreen(
+                    viewModel = viewModel,
+                    onClientClick = { clientId ->
+                        navController.navigate("details/$clientId")
+                    },
+                    onBack = { navController.popBackStack() }
+                )
+            }
+            composable("revenue") {
+                RevenueScreen(
+                    viewModel = viewModel,
+                    onBack = { navController.popBackStack() }
+                )
+            }
+            composable("details/{clientId}") { backStackEntry ->
+                val clientId = backStackEntry.arguments?.getString("clientId") ?: return@composable
+                ClientDetailsScreen(
+                    clientId = clientId,
+                    viewModel = viewModel,
+                    onBack = { navController.popBackStack() }
+                )
+            }
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -110,7 +148,8 @@ fun AppNavigation(viewModel: MainViewModel) {
                 viewModel = viewModel,
                 onClientClick = { clientId ->
                     navController.navigate("details/$clientId")
-                }
+                },
+                onBack = { navController.popBackStack() }
             )
         }
         composable("details/{clientId}") { backStackEntry ->

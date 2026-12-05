@@ -191,4 +191,58 @@ class FirebaseDebtRepositoryImpl(
             Result.failure(e)
         }
     }
+
+    override fun getAllPaymentTransactionsFlow(): Flow<List<Transaction>> = callbackFlow {
+        val clientsCol = userClientsCollection()
+        val txListeners = mutableMapOf<String, com.google.firebase.firestore.ListenerRegistration>()
+        val paymentsByClient = mutableMapOf<String, List<Transaction>>()
+
+        fun emitCombinedPayments() {
+            val allPayments = paymentsByClient.values.flatten()
+                .sortedByDescending { it.date }
+            trySend(allPayments)
+        }
+
+        val clientsListener = clientsCol.addSnapshotListener { snapshot, error ->
+            if (error != null) {
+                close(error)
+                return@addSnapshotListener
+            }
+            val currentIds = snapshot?.documents?.map { it.id }?.toSet() ?: emptySet()
+
+            // إزالة المستمعات للعملاء الذين تم حذفهم
+            val removedIds = txListeners.keys - currentIds
+            removedIds.forEach { removedId ->
+                txListeners.remove(removedId)?.remove()
+                paymentsByClient.remove(removedId)
+            }
+            if (removedIds.isNotEmpty()) {
+                emitCombinedPayments()
+            }
+
+            // إضافة مستمع جديد لأي عميل جديد
+            currentIds.forEach { clientId ->
+                if (!txListeners.containsKey(clientId)) {
+                    val reg = clientsCol.document(clientId)
+                        .collection("transactions")
+                        .addSnapshotListener { txSnapshot, txError ->
+                            if (txError != null) return@addSnapshotListener
+                            val payments = txSnapshot?.documents?.mapNotNull { doc ->
+                                doc.toObject(Transaction::class.java)?.copy(id = doc.id)
+                            }?.filter { it.type == TransactionType.PAYMENT } ?: emptyList()
+
+                            paymentsByClient[clientId] = payments
+                            emitCombinedPayments()
+                        }
+                    txListeners[clientId] = reg
+                }
+            }
+        }
+
+        awaitClose {
+            clientsListener.remove()
+            txListeners.values.forEach { it.remove() }
+            txListeners.clear()
+        }
+    }
 }

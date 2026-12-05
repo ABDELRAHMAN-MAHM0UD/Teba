@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
@@ -22,7 +23,8 @@ import com.example.debtmanager.presentation.viewmodel.MainViewModel
 @Composable
 fun HomeScreen(
     viewModel: MainViewModel,
-    onClientClick: (String) -> Unit
+    onClientClick: (String) -> Unit,
+    onBack: () -> Unit
 ) {
     val clients by viewModel.filteredClients.collectAsState()
     val searchQuery by viewModel.searchQuery.collectAsState()
@@ -31,7 +33,15 @@ fun HomeScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("دفتر حسابات العملاء", fontWeight = FontWeight.Bold) }
+                title = { Text("العملاء") },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "رجوع"
+                        )
+                    }
+                }
             )
         },
         floatingActionButton = {

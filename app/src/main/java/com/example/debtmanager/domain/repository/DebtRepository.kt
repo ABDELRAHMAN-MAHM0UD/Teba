@@ -10,6 +10,7 @@ interface DebtRepository {
     fun getClientsFlow(): Flow<List<Client>>
     fun getClientByIdFlow(clientId: String): Flow<Client?>
     fun getClientTransactionsFlow(clientId: String): Flow<List<Transaction>>
+    fun getAllPaymentTransactionsFlow(): Flow<List<Transaction>>
     suspend fun addClient(client: Client): Result<Unit>
     suspend fun updateClient(client: Client): Result<Unit>
     suspend fun deleteClient(clientId: String): Result<Unit>
