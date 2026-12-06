@@ -18,6 +18,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.example.debtmanager.data.repository.FirebaseDebtRepositoryImpl
+import com.example.debtmanager.domain.usecase.DebtUseCases
 import com.example.debtmanager.presentation.screens.ClientDetailsScreen
 import com.example.debtmanager.presentation.screens.DashboardScreen
 import com.example.debtmanager.presentation.screens.ExpensesScreen
@@ -87,7 +88,7 @@ class MainActivity : FragmentActivity() {
         super.onCreate(savedInstanceState)
 
         val repository = FirebaseDebtRepositoryImpl()
-        viewModel = MainViewModel(repository)
+        viewModel = MainViewModel(DebtUseCases(repository))
 
         // الخطوة 1: التحقق من وجود جلسة سابقة
 //        if (viewModel.hasSavedSession.value) {

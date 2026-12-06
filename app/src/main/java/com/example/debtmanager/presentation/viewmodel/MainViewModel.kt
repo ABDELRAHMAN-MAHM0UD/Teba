@@ -6,15 +6,15 @@ import com.example.debtmanager.domain.model.Client
 import com.example.debtmanager.domain.model.Expense
 import com.example.debtmanager.domain.model.Transaction
 import com.example.debtmanager.domain.model.TransactionType
-import com.example.debtmanager.domain.repository.DebtRepository
+import com.example.debtmanager.domain.usecase.DebtUseCases
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 
 class MainViewModel(
-    private val repository: DebtRepository
+    private val useCases: DebtUseCases
 ) : ViewModel() {
 
-    private val _hasSavedSession = MutableStateFlow(repository.isUserLoggedIn())
+    private val _hasSavedSession = MutableStateFlow(useCases.isUserLoggedIn())
     val hasSavedSession: StateFlow<Boolean> = _hasSavedSession.asStateFlow()
 
     private val _isAuthenticated = MutableStateFlow(false)
@@ -32,13 +32,12 @@ class MainViewModel(
     private val _isLoading = MutableStateFlow(false)
     val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
 
-    val allPayments: StateFlow<List<Transaction>> = repository
-        .getAllPaymentTransactionsFlow()
+    val allPayments: StateFlow<List<Transaction>> = useCases.getAllPaymentTransactions()
         .catch { emit(emptyList()) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     val filteredClients: StateFlow<List<Client>> = combine(
-        repository.getClientsFlow().catch { emit(emptyList()) },
+        useCases.getClients().catch { emit(emptyList()) },
         _searchQuery
     ) { clients, query ->
         val searched = if (query.isBlank()) {
@@ -63,8 +62,7 @@ class MainViewModel(
     private val _expenseError = MutableStateFlow<String?>(null)
     val expenseError: StateFlow<String?> = _expenseError.asStateFlow()
 
-    val expenses: StateFlow<List<Expense>> = repository
-        .getExpensesFlow()
+    val expenses: StateFlow<List<Expense>> = useCases.getExpenses()
         .map { list -> list.sortedByDescending { it.date } }
         .catch { emit(emptyList()) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
@@ -91,7 +89,7 @@ class MainViewModel(
                 type = cleanType,
                 date = date
             )
-            repository.addExpense(expense)
+            useCases.addExpense(expense)
                 .onSuccess { onSuccess() }
                 .onFailure { err ->
                     _expenseError.value = err.message ?: "تعذر حفظ المصروف"
@@ -102,7 +100,7 @@ class MainViewModel(
     fun deleteExpense(expenseId: String) {
         viewModelScope.launch {
             _expenseError.value = null
-            repository.deleteExpense(expenseId)
+            useCases.deleteExpense(expenseId)
                 .onFailure { err ->
                     _expenseError.value = err.message ?: "تعذر حذف المصروف"
                 }
@@ -120,7 +118,7 @@ class MainViewModel(
             }
             _isLoading.value = true
             _loginError.value = null
-            repository.login(phone.trim(), password)
+            useCases.login(phone.trim(), password)
                 .onSuccess {
                     _hasSavedSession.value = true
                     _isAuthenticated.value = true
@@ -152,7 +150,7 @@ class MainViewModel(
                 phone = phone.trim(),
                 notes = notes.trim().take(120)
             )
-            repository.addClient(client).onSuccess { onSuccess() }
+            useCases.addClient(client).onSuccess { onSuccess() }
         }
     }
 
@@ -184,7 +182,7 @@ class MainViewModel(
                 phone = phone.trim(),
                 notes = notes.trim().take(120)
             )
-            repository.updateClient(updated)
+            useCases.updateClient(updated)
                 .onSuccess { onSuccess() }
                 .onFailure { err ->
                     _transactionError.value = err.message ?: "تعذر حفظ التعديلات"
@@ -194,14 +192,14 @@ class MainViewModel(
 
     fun deleteClient(clientId: String, onSuccess: () -> Unit) {
         viewModelScope.launch {
-            repository.deleteClient(clientId).onSuccess { onSuccess() }
+            useCases.deleteClient(clientId).onSuccess { onSuccess() }
         }
     }
 
-    fun getClientDetails(clientId: String): Flow<Client?> = repository.getClientByIdFlow(clientId)
+    fun getClientDetails(clientId: String): Flow<Client?> = useCases.getClientById(clientId)
 
     fun getClientTransactions(clientId: String): Flow<List<Transaction>> =
-        repository.getClientTransactionsFlow(clientId)
+        useCases.getClientTransactions(clientId)
             .map { list ->
                 list.sortedByDescending { it.date }
             }
@@ -229,7 +227,7 @@ class MainViewModel(
                 itemName = itemName.trim(),
                 notes = notes.trim()
             )
-            repository.addTransaction(tx)
+            useCases.addTransaction(tx)
                 .onSuccess { onSuccess() }
                 .onFailure { err ->
                     _transactionError.value = err.message ?: "تعذر إتمام العملية"
@@ -239,7 +237,7 @@ class MainViewModel(
     fun deleteTransaction(clientId: String, transactionId: String) {
         viewModelScope.launch {
             _transactionError.value = null
-            repository.deleteTransaction(clientId, transactionId)
+            useCases.deleteTransaction(clientId, transactionId)
                 .onFailure { err ->
                     _transactionError.value = err.message ?: "تعذر حذف العملية"
                 }
